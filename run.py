@@ -10,7 +10,8 @@ from agent.planner import Planner  # Import the cohesive planning component.
 
 from agent.orchestrator import StudyPlanningOrchestrator  # Import the application orchestrator that coordinates the use case. 
 
-from adapters.fake_calendar import FakeCalendarAdapter  # Import the deterministic CalendarPort adapter used by the laboratory. 
+from adapters.logging_calendar import LoggingCalendarDecorator  # Import the Decorator that adds logging around any CalendarPort implementation. 
+from factories.calendar_factory import CalendarAdapterFactory  # Import the Factory that hides concrete calendar-adapter construction from the composition root.
 
 from adapters.sqlite_database import initialize_database  # Import the schema-initialization helper for the SQLite database. 
 
@@ -30,12 +31,21 @@ def reset_database():  # Define a helper that removes runtime database files for
 
             candidate.unlink()  # Delete the old runtime file so the next demonstration starts with an empty database. 
 
+def read_provider_name():  # Define a small configuration helper so provider selection stays separate from adapter creation. 
+    prefix = "--calendar-provider="  # Define the command-line prefix used to choose a calendar provider in the Week 9 demonstration. 
+    for argument in sys.argv[1:]:  # Inspect every command-line argument except the Python script name. 
+        if argument.startswith(prefix):  # Check whether this argument contains calendar-provider configuration. 
+            return argument[len(prefix):]  # Return only the provider name after removing the configuration prefix. 
+    return "fake"  # Use the deterministic fake provider when the caller does not select another provider explicitly.
+
 def build_demo_input():  # Define deterministic domain input that can be compared with the Week 6 relational model. 
 
     student = Student(student_id=1, name="Alex Student")  # Create the same example student used throughout the semester project. 
 
-    assignments = [Assignment(assignment_id=101, title="Relational Data Model", deadline=date(2026, 10, 11), estimated_hours=3.0, priority=1), Assignment(assignment_id=102, title="SQLite Persistence", deadline=date(2026, 10, 13), estimated_hours=4.0, priority=2)]  # Create two assignments whose identifiers become relational primary keys. 
-
+    assignments = [
+        Assignment(assignment_id=101, title="SOLID Refactoring", deadline=date(2026, 11, 1), estimated_hours=3.0, priority=1),  # Create the first assignment.
+        Assignment(assignment_id=102, title="Design Patterns", deadline=date(2026, 11, 3), estimated_hours=4.0, priority=2),  # Create the second assignment.
+    ]
     return student, assignments  # Return both deterministic input values to the composition root. 
 
 def print_plan(plan):  # Define a presentation helper that displays generated plan items. 
@@ -62,10 +72,20 @@ if __name__ == "__main__":  # Execute the following composition-root code only w
 
     selected_assignments = [] if no_assignments else assignments  # Select the appropriate assignment list for the requested scenario. 
 
-    planner = Planner()  # Construct the planning component. 
+    provider_name = read_provider_name()  # Read the configured calendar provider.
 
-    calendar = FakeCalendarAdapter(should_fail=calendar_fails)  # Construct the deterministic calendar adapter for this scenario. 
+    planner = Planner()  # Construct the planning component.
 
+    try:
+        # Create the calendar adapter using the Factory.
+        base_calendar = CalendarAdapterFactory.create(provider_name=provider_name, should_fail=calendar_fails)
+
+    except ValueError as error:
+        # Handle unsupported calendar providers.
+        print(f"CONFIGURATION -> {error}")
+        raise SystemExit(2)
+
+    calendar = LoggingCalendarDecorator(base_calendar)  # Add logging to the calendar adapter.
     memory = SQLiteMemoryStore(DATABASE_FILE)  # Construct persistent agent memory backed by the same relational database. 
 
     repository = SQLiteStudyRepository(DATABASE_FILE)  # Construct the relational repository used for business and trace data. 
