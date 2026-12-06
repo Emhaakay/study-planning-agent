@@ -24,13 +24,24 @@ study-planning-agent/
 |   `-- sqlite_repository.py
 |-- agent/
 |   |-- __init__.py
+|   |-- coordinator.py
 |   |-- orchestrator.py
 |   |-- planner.py
+|   |-- planning_agent.py
 |   |-- planning_policy.py
+|   |-- reflection_agent.py
+|   |-- reflection_demo.py
 |   `-- states.py
 |-- db/
 |   `-- schema.sql
 |-- docs/
+|   |-- agent-integration/
+|   |   |-- architecture.md
+|   |   |-- patterns.md
+|   |   |-- README.md
+|   |   |-- sequence.md
+|   |   |-- testing.md
+|   |   `-- traceability.md
 |   |-- architecture/
 |   |   |-- agent-architecture.md
 |   |   |-- architecture-decisions.md
@@ -98,8 +109,10 @@ study-planning-agent/
 |-- tests/
 |   |-- __init__.py
 |   |-- test_acceptance_workflows.py
+|   |-- test_agent_coordination.py
 |   |-- test_calendar_integration.py
 |   |-- test_planning_policy.py
+|   |-- test_reflection_agent.py
 |   `-- test_system_planning.py
 |-- .gitignore
 |-- __init__.py
