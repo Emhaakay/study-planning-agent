@@ -18,6 +18,9 @@ class StudyPlanningOrchestrator:  # Coordinate observation, tool use, planning, 
 
         self.state = AgentState.IDLE  # Begin every newly constructed orchestrator in the Idle state. 
 
+        self.request_id = None  # Track the current planning request.
+        self.plan_id = None  # Track the generated study plan.
+
     def move_to(self, new_state, request_id):  # Centralize state transitions so terminal output and database state stay synchronized. 
 
         self.state = new_state  # Replace the in-memory workflow state with the supplied next state. 
@@ -35,6 +38,8 @@ class StudyPlanningOrchestrator:  # Coordinate observation, tool use, planning, 
         self.repository.save_assignments(student.student_id, assignments)  # Persist normalized Assignment rows and their student foreign key. 
 
         request_id = self.repository.create_request(student.student_id)  # Create a persistent task-state row for this planning request. 
+        self.request_id = request_id
+        self.plan_id = None
 
         print(f"REQUEST -> {request_id} created for {student.name}")  # Make the persistent request identifier visible in the terminal. 
 
@@ -72,7 +77,8 @@ class StudyPlanningOrchestrator:  # Coordinate observation, tool use, planning, 
 
         plan = self.planner.create_plan(student=student, assignments=assignments, availability=availability)  # Delegate scheduling rules to the cohesive Planner component. 
 
-        plan_id = self.repository.save_plan(plan)  # Map and persist the StudyPlan aggregate into STUDY_PLANS and PLAN_ITEMS. 
+        plan_id = self.repository.save_plan(plan)  # Map and persist the StudyPlan aggregate into STUDY_PLANS and PLAN_ITEMS.
+        self.plan_id = plan_id 
 
         self.memory.append(f"Study plan {plan_id} generated", request_id=request_id)  # Persist an agent memory event that references the stored plan identifier. 
 

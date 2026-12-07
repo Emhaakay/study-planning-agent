@@ -54,12 +54,17 @@ if __name__ == "__main__":  # Execute the following composition-root code only w
     student, assignments = build_demo_input()  # Build the deterministic student and assignment objects. 
     no_assignments = "--no-assignments" in sys.argv  # Detect the scenario where the user supplies no assignments. 
     calendar_fails = "--calendar-fail" in sys.argv  # Detect the scenario where the external calendar tool fails. 
+    schedule_conflict = "--schedule-conflict" in sys.argv
     selected_assignments = [] if no_assignments else assignments  # Select the appropriate assignment list for the requested scenario. 
     provider_name = read_provider_name()  # Read provider configuration without importing or constructing a concrete adapter here. 
     policy = PlanningPolicy()  # Construct the tested maximum-session-length rule. 
     planner = Planner(policy=policy)  # Inject the explicit policy into the planner. 
     try:  # Protect composition because invalid provider configuration should produce a controlled message rather than a traceback. 
-        base_calendar = CalendarAdapterFactory.create(provider_name=provider_name, should_fail=calendar_fails)  # Ask the Factory for a CalendarPort implementation instead of calling a concrete adapter constructor directly. 
+                base_calendar = CalendarAdapterFactory.create(
+            provider_name=provider_name,
+            should_fail=calendar_fails,
+            schedule_conflict=schedule_conflict
+        )
     except ValueError as error:  # Handle unsupported provider configuration at the application boundary. 
         print(f"CONFIGURATION -> {error}")  # Explain the invalid configuration in one predictable terminal line. 
         raise SystemExit(2)  # Stop with a non-zero process code so scripts can detect that configuration failed. 
@@ -74,6 +79,9 @@ if __name__ == "__main__":  # Execute the following composition-root code only w
 
     coordinator = AgentCoordinator(planning_agent, reflection_agent, memory)  # Compose the agent roles. 
 
-    plan = coordinator.run(student, selected_assignments)  # Run planning and conditional reflection. 
+    plan = coordinator.run(student, selected_assignments)
 
-    print_plan(plan)  # Preserve the original user-facing plan display. 
+    if plan is not None:
+        print_plan(plan)
+    else:
+        print("RESULT -> Study plan rejected due to reflection issues") 

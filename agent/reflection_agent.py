@@ -1,4 +1,5 @@
 from dataclasses import dataclass, field  # Define small, inspectable review results. 
+from agent.schedule_validator import ScheduleValidator
 
   
 
@@ -20,10 +21,9 @@ class ReflectionResult:  # Store the decision and its supporting evidence.
 
 class ReflectionAgent:  # Review a plan without generating or editing the plan itself. 
 
-    def __init__(self, planning_policy):  # Share the Week 10 business rule with planning. 
-
-        self.planning_policy = planning_policy  # Keep a testable policy dependency. 
-
+    def __init__(self, planning_policy):
+        self.planning_policy = planning_policy
+        self.schedule_validator = ScheduleValidator()  # Check scheduling conflicts.
   
 
     def review(self, assignments, plan):  # Evaluate goal coverage, hours and slot collisions. 
@@ -80,6 +80,21 @@ class ReflectionAgent:  # Review a plan without generating or editing the plan i
 
             issues.append("duplicate calendar slot detected")  # Report the collision. 
 
+                # Validate time ranges and check for overlapping study sessions.
+        try:
+            for item in plan.items:
+                self.schedule_validator.parse_slot(item.scheduled_slot)
+
+            conflicts = self.schedule_validator.find_conflicts(plan)
+
+            if conflicts:
+                issues.extend(conflicts)
+            else:
+                checks.append("no overlapping study sessions")
+
+        except ValueError:
+            issues.append("invalid calendar slot format or time range")
+            
         accepted = len(issues) == 0  # Accept only when every enforced condition holds. 
 
         return ReflectionResult(accepted=accepted, checks=checks, issues=issues)  # Return evidence. 

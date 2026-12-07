@@ -37,3 +37,6 @@ class StudyRepository(ABC):  # Define the persistence operations needed by the S
     def save_plan(self, plan):  # Declare relational persistence for STUDY_PLANS and PLAN_ITEMS. 
 
         raise NotImplementedError  # Prevent the port from choosing a database technology. 
+
+    def delete_plan(self, plan_id):
+        raise NotImplementedError
