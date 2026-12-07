@@ -214,3 +214,119 @@ boundary, SQLite persistence and PlanningPolicy. Reflection only runs after
 - Week 9: completed - SOLID refactoring, Factory/Adapter/Decorator design patterns, and regression verification 
 - Week 10: completed - automated testing, TDD, acceptance checks and agent evaluation 
 - Week 11: completed - agent planning, memory, reflection, coordination and Mermaid documentation. 
+
+
+
+
+---
+
+## Final Project Extension: Safe Scheduling and Agent Reflection
+
+### Overview
+
+The final extension improves the Study Planning Agent by
+introducing scheduling conflict detection, reflection-based
+validation and safe rejection of invalid study plans.
+
+### New Features
+
+- Detection of overlapping study sessions.
+- Validation of calendar time ranges.
+- Reflection-based rejection of conflicting plans.
+- Prevention of rejected plan delivery.
+- Persistent Rejected request state in SQLite.
+- Removal of rejected plans from persistent storage.
+- Preservation of rejection reasons and tool-call history.
+- Eight additional automated tests.
+- Extended agent evaluation with five scenarios.
+
+### New Components
+
+| Component | Purpose |
+|---|---|
+| ScheduleValidator | Detect scheduling conflicts |
+| ReflectionAgent | Validate candidate study plans |
+| AgentCoordinator | Manage acceptance and rejection |
+| FakeCalendarAdapter | Simulate conflicting availability |
+| SQLiteStudyRepository | Remove rejected plans |
+
+### Running the Application
+
+Normal study planning:
+
+```bash
+python run.py --reset-db
+```
+
+Scheduling conflict demonstration:
+
+```bash
+python run.py --reset-db --schedule-conflict
+```
+
+Missing assignment input:
+
+```bash
+python run.py --reset-db --no-assignments
+```
+
+Calendar service failure:
+
+```bash
+python run.py --reset-db --calendar-fail
+```
+
+### Database Inspection
+
+```bash
+python inspect_database.py
+```
+
+Rejected requests retain their rejection reasons and
+tool-call history, while rejected plans and their items
+are removed from plan storage.
+
+### Automated Testing
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+The complete test suite contains 21 automated tests:
+
+- 13 previous automated tests.
+- 5 new scheduling validation unit tests.
+- 3 new integration tests.
+
+### Agent Evaluation
+
+```bash
+python evaluate_agent.py
+```
+
+| Evaluation Metric | Expected Result |
+|---|---:|
+| Task success rate | 40% |
+| Controlled behavior rate | 100% |
+| Goal completion reliability | 100% |
+| Safe rejection rate | 100% |
+
+The evaluation deliberately includes unsuccessful planning
+scenarios to verify controlled failure and safe rejection.
+
+### Final Project Documentation
+
+- [Challenge Overview](docs/safe-scheduling/README.md)
+- [Structural Architecture](docs/safe-scheduling/architecture.md)
+- [Behavioral Sequence Diagram](docs/safe-scheduling/sequence.md)
+- [Testing and Evaluation](docs/safe-scheduling/testing-evaluation.md)
+- [Requirements Traceability](docs/safe-scheduling/traceability.md)
+
+### Limitations and Future Improvements
+
+- Calendar availability is simulated.
+- Conflicting plans are rejected rather than rescheduled.
+- Calendar slots use predefined weekday and time-range formats.
+- Reflection and persistence are not atomic.
+- Future versions could support real calendar integration,
+  automatic rescheduling and atomic approval transactions.

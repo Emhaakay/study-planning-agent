@@ -81,3 +81,28 @@ class SQLiteStudyRepository(StudyRepository):  # Implement project persistence u
         connection.close()  # Release the database resource after writing is complete. 
 
         return plan_id  # Return the generated plan identifier so the application can report what was stored. 
+
+
+    def delete_plan(self, plan_id):
+        # Remove a rejected study plan from the database.
+        connection = connect(self.database_path)
+
+        try:
+            connection.execute(
+                "DELETE FROM plan_items WHERE plan_id = ?",
+                (plan_id,)
+            )
+
+            connection.execute(
+                "DELETE FROM study_plans WHERE plan_id = ?",
+                (plan_id,)
+            )
+
+            connection.commit()
+
+        except Exception:
+            connection.rollback()
+            raise
+
+        finally:
+            connection.close()

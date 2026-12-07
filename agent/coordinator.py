@@ -50,15 +50,32 @@ class AgentCoordinator:  # Control planning first, followed by conditional refle
 
             self.memory.append("Reflection accepted the generated study plan")  # Persist acceptance. 
 
-        else:  # Preserve a rejected candidate as a visible, non-approved result. 
+        else:
+            print("REFLECTION -> REJECTED")
 
-            print("REFLECTION -> REJECTED")  # Make rejection visible to the caller. 
+            # Access the current planning request.
+            orchestrator = self.planning_agent.orchestrator
 
-            self.memory.append(  # Save all rejection reasons for later inspection. 
+            # Update the request state in SQLite.
+            orchestrator.move_to(
+                AgentState.REJECTED,
+                orchestrator.request_id
+            )
 
-                "Reflection rejected the generated study plan: " + "; ".join(reflection.issues) 
+            # Store rejection reasons and the associated plan ID.
+            self.memory.append(
+                "Reflection rejected the generated study plan: "
+                + "; ".join(reflection.issues)
+                + f" (plan_id={orchestrator.plan_id})",
+                request_id=orchestrator.request_id
+            )
 
-            )  # Complete the persistent rejection event. 
+            # Remove the rejected candidate from persistent storage.
+            orchestrator.repository.delete_plan(orchestrator.plan_id)
+
+            print("DATABASE -> rejected plan removed")
+            print("COORDINATOR -> rejected plan withheld")
+            return None
 
         print("COORDINATOR -> completed")  # Mark the end of coordination. 
 

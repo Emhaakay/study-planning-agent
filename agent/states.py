@@ -14,4 +14,6 @@ class AgentState(Enum):  # Define the states used by the refactored Week 5 orche
 
     COMPLETED = "Completed"  # Represent successful goal completion. 
 
+    REJECTED = "Rejected"  # Represent a plan rejected during reflection.
+
     FAILED = "Failed"  # Represent a controlled external-tool or workflow failure.
